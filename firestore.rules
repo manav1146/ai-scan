@@ -1,0 +1,290 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrapAdmin() {
+      return isEmailVerified() && request.auth.token.email is string && request.auth.token.email.lower() == 'solankimanavp@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isActiveStaffOrAdmin() {
+      return isAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidDepartment(data) {
+      return data.keys().hasAll(['departmentId', 'departmentName', 'departmentCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['departmentId', 'departmentName', 'departmentCode', 'description', 'courseName', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.departmentId)
+        && data.departmentId.size() >= 2 && data.departmentId.size() <= 64
+        && data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120
+        && data.departmentCode is string && data.departmentCode.size() >= 2 && data.departmentCode.size() <= 16
+        && data.departmentCode.matches('^[A-Z0-9_-]+$')
+        && isOptionalString(data, 'description', 500)
+        && isOptionalString(data, 'courseName', 120)
+        && (!('isActive' in data) || data.isActive is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'role', 'departmentId', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && (data.role == 'admin' || data.role == 'staff')
+        && isOptionalString(data, 'departmentId', 64)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'enrollmentNumber', 'fullName', 'departmentId', 'departmentName',
+          'course', 'semester', 'status', 'biometricConsent', 'faceTemplateStatus',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enrollmentNumber', 'fullName', 'profilePhotoUrl', 'rollNumber', 'departmentId', 'departmentName',
+          'course', 'semester', 'division', 'academicYear', 'admissionYear',
+          'dateOfBirth', 'gender', 'address', 'mobileNumber', 'email', 'bloodGroup',
+          'collegeName', 'studentId', 'status', 'biometricConsent', 'faceTemplateStatus',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.enrollmentNumber)
+        && data.enrollmentNumber.size() >= 3 && data.enrollmentNumber.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && isOptionalString(data, 'profilePhotoUrl', 500)
+        && isOptionalString(data, 'rollNumber', 24)
+        && isValidId(data.departmentId) && data.departmentId.size() >= 2 && data.departmentId.size() <= 64
+        && data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120
+        && data.course is string && data.course.size() >= 2 && data.course.size() <= 120
+        && data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 32
+        && isOptionalString(data, 'division', 24)
+        && isOptionalString(data, 'academicYear', 24)
+        && isOptionalString(data, 'admissionYear', 16)
+        && isOptionalString(data, 'dateOfBirth', 32)
+        && isOptionalString(data, 'gender', 32)
+        && isOptionalString(data, 'address', 400)
+        && isOptionalString(data, 'mobileNumber', 24)
+        && isOptionalString(data, 'email', 180)
+        && isOptionalString(data, 'bloodGroup', 12)
+        && isOptionalString(data, 'collegeName', 160)
+        && isOptionalString(data, 'studentId', 40)
+        && (data.status == 'Active' || data.status == 'Inactive' || data.status == 'Graduated' || data.status == 'Suspended')
+        && data.biometricConsent is bool
+        && (data.faceTemplateStatus == 'Not Enrolled' || data.faceTemplateStatus == 'Pending Provider' || data.faceTemplateStatus == 'Enrolled' || data.faceTemplateStatus == 'Revoked')
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIdentificationLog(data) {
+      return data.keys().hasAll([
+          'logId', 'searchedBy', 'searchedByName', 'searchDate',
+          'searchMethod', 'resultStatus', 'processingStatus'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'searchedBy', 'searchedByName', 'searchDate',
+          'searchMethod', 'resultStatus', 'matchedEnrollmentNumber',
+          'confidenceScore', 'imageReference', 'processingStatus', 'notes'
+        ])
+        && isValidId(data.logId) && data.logId.size() >= 3 && data.logId.size() <= 80
+        && isValidId(data.searchedBy)
+        && data.searchedByName is string && data.searchedByName.size() >= 1 && data.searchedByName.size() <= 120
+        && data.searchDate is timestamp
+        && (data.searchMethod == 'camera' || data.searchMethod == 'gallery' || data.searchMethod == 'enrollment' || data.searchMethod == 'manual_search')
+        && (
+          data.resultStatus == 'MATCH_FOUND' ||
+          data.resultStatus == 'MULTIPLE_POSSIBLE_MATCHES' ||
+          data.resultStatus == 'NO_MATCH_FOUND' ||
+          data.resultStatus == 'NO_FACE_DETECTED' ||
+          data.resultStatus == 'PROVIDER_NOT_CONFIGURED' ||
+          data.resultStatus == 'PROCESSING_ERROR'
+        )
+        && isOptionalString(data, 'matchedEnrollmentNumber', 40)
+        && (!('confidenceScore' in data) || (data.confidenceScore is number && data.confidenceScore >= 0 && data.confidenceScore <= 1))
+        && isOptionalString(data, 'imageReference', 200)
+        && (data.processingStatus == 'COMPLETED' || data.processingStatus == 'PENDING_REVIEW' || data.processingStatus == 'FAILED' || data.processingStatus == 'PROVIDER_REQUIRED')
+        && isOptionalString(data, 'notes', 500);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['auditId', 'actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['auditId', 'actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && isValidId(data.auditId) && data.auditId.size() >= 3 && data.auditId.size() <= 80
+        && isValidId(data.actorUid)
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 180
+        && (data.action == 'CREATE' || data.action == 'UPDATE' || data.action == 'DELETE' || data.action == 'IMPORT' || data.action == 'EXPORT' || data.action == 'ROLE_CHANGE')
+        && data.targetCollection is string && data.targetCollection.size() >= 1 && data.targetCollection.size() <= 64
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.createdAt is timestamp;
+    }
+
+    // /admins/{uid}
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isEmailVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isBootstrapAdmin()
+        && isValidAdminRecord(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // /departments/{departmentId}
+    match /departments/{departmentId} {
+      allow get: if isValidId(departmentId) && isActiveStaffOrAdmin();
+      allow list: if isActiveStaffOrAdmin();
+      allow create: if isValidId(departmentId)
+        && isAdmin()
+        && isValidDepartment(incoming())
+        && incoming().departmentId == departmentId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(departmentId)
+        && isAdmin()
+        && isValidDepartment(incoming())
+        && incoming().departmentId == existing().departmentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['departmentName', 'departmentCode', 'description', 'courseName', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(departmentId) && isAdmin();
+    }
+
+    // /users/{uid}
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isEmailVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isEmailVerified()
+        && isValidUser(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin()) ||
+          (request.auth.uid == uid && incoming().email == request.auth.token.email && incoming().role == 'staff' && incoming().isActive == true)
+        );
+      allow update: if isValidId(uid)
+        && isEmailVerified()
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'role', 'departmentId', 'isActive', 'updatedAt'])) ||
+          (request.auth.uid == uid && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // /students/{enrollmentNumber}
+    match /students/{enrollmentNumber} {
+      allow get: if isValidId(enrollmentNumber) && isActiveStaffOrAdmin();
+      allow list: if isActiveStaffOrAdmin();
+      allow create: if isValidId(enrollmentNumber)
+        && isAdmin()
+        && isValidStudent(incoming())
+        && incoming().enrollmentNumber == enrollmentNumber
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
+      allow update: if isValidId(enrollmentNumber)
+        && isAdmin()
+        && isValidStudent(incoming())
+        && incoming().enrollmentNumber == existing().enrollmentNumber
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'profilePhotoUrl', 'rollNumber', 'departmentId', 'departmentName',
+          'course', 'semester', 'division', 'academicYear', 'admissionYear',
+          'dateOfBirth', 'gender', 'address', 'mobileNumber', 'email', 'bloodGroup',
+          'collegeName', 'studentId', 'status', 'biometricConsent', 'faceTemplateStatus',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(enrollmentNumber) && isAdmin();
+    }
+
+    // /identification_logs/{logId}
+    match /identification_logs/{logId} {
+      allow get: if isValidId(logId) && isEmailVerified() && (isAdmin() || existing().searchedBy == request.auth.uid);
+      allow list: if isEmailVerified() && (isAdmin() || resource.data.searchedBy == request.auth.uid);
+      allow create: if isValidId(logId)
+        && isActiveStaffOrAdmin()
+        && isValidIdentificationLog(incoming())
+        && incoming().logId == logId
+        && incoming().searchedBy == request.auth.uid
+        && incoming().searchDate == request.time;
+      allow update, delete: if false;
+    }
+
+    // /audit_logs/{auditId}
+    match /audit_logs/{auditId} {
+      allow get: if isValidId(auditId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(auditId)
+        && isAdmin()
+        && isValidAuditLog(incoming())
+        && incoming().auditId == auditId
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

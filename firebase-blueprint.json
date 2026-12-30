@@ -1,0 +1,386 @@
+{
+  "entities": {
+    "Department": {
+      "title": "Department",
+      "description": "Academic department record managed by administrators.",
+      "type": "object",
+      "properties": {
+        "departmentId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "departmentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "departmentCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "courseName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["departmentId", "departmentName", "departmentCode", "createdAt", "updatedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Authorized college user profile with role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff"]
+        },
+        "departmentId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Registered college student record keyed by enrollmentNumber.",
+      "type": "object",
+      "properties": {
+        "enrollmentNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "profilePhotoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rollNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "departmentId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "departmentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "course": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "semester": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "division": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "academicYear": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "admissionYear": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "gender": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "mobileNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "bloodGroup": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "collegeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Inactive", "Graduated", "Suspended"]
+        },
+        "biometricConsent": {
+          "type": "boolean"
+        },
+        "faceTemplateStatus": {
+          "type": "string",
+          "enum": ["Not Enrolled", "Pending Provider", "Enrolled", "Revoked"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enrollmentNumber",
+        "fullName",
+        "departmentId",
+        "departmentName",
+        "course",
+        "semester",
+        "status",
+        "biometricConsent",
+        "faceTemplateStatus",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IdentificationLog": {
+      "title": "IdentificationLog",
+      "description": "Audit record of every student search or identification attempt.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "searchedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "searchedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "searchDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "searchMethod": {
+          "type": "string",
+          "enum": ["camera", "gallery", "enrollment", "manual_search"]
+        },
+        "resultStatus": {
+          "type": "string",
+          "enum": [
+            "MATCH_FOUND",
+            "MULTIPLE_POSSIBLE_MATCHES",
+            "NO_MATCH_FOUND",
+            "NO_FACE_DETECTED",
+            "PROVIDER_NOT_CONFIGURED",
+            "PROCESSING_ERROR"
+          ]
+        },
+        "matchedEnrollmentNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "confidenceScore": {
+          "type": "number"
+        },
+        "imageReference": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "processingStatus": {
+          "type": "string",
+          "enum": ["COMPLETED", "PENDING_REVIEW", "FAILED", "PROVIDER_REQUIRED"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "logId",
+        "searchedBy",
+        "searchedByName",
+        "searchDate",
+        "searchMethod",
+        "resultStatus",
+        "processingStatus"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Administrative mutation audit trail.",
+      "type": "object",
+      "properties": {
+        "auditId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "action": {
+          "type": "string",
+          "enum": ["CREATE", "UPDATE", "DELETE", "IMPORT", "EXPORT", "ROLE_CHANGE"]
+        },
+        "targetCollection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["auditId", "actorUid", "actorEmail", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Immutable admin allowlist marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/departments/{departmentId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "College academic departments."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles containing role and active status."
+    },
+    "/students/{enrollmentNumber}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student master records keyed by enrollmentNumber."
+    },
+    "/identification_logs/{logId}": {
+      "schema": { "$ref": "#/entities/IdentificationLog" },
+      "description": "Identification and lookup audit trail."
+    },
+    "/audit_logs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Administrative action audit logs."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator registry documents."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Smart College ID Finder",
+  "description": "Consent-based college student identification and directory management system with role-based access, camera/gallery face-presence checks, enrollment lookup, analytics, and downloadable Android Kotlin/Jetpack Compose source blueprints.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
